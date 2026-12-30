@@ -24,6 +24,7 @@ MAX_PAGINE_APERTI = 80      # 100 bandi per pagina
 PAGINE_RECENTI = 5          # ultimi bandi, aperti e chiusi
 MAX_PAGINE_COMUNICAZIONI = 25
 MAX_DETTAGLI = 400          # schede complete lette a ogni giro
+MAX_CONTROLLI = 200         # schede gia' lette da ricontrollare a ogni giro (ognuna circa una volta al giorno)
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODELLI = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
@@ -137,18 +138,45 @@ def leggi_dettaglio(id_bando):
     return chiama("GET", f"{API}/concorso-public-area/{id_bando}").json()
 
 
-def aggiungi_dettaglio(n, id_bando):
+def annota(n, cosa, da=None, a=None, **extra):
+    n.setdefault("modifiche", []).append({"quando": iso(ORA), "cosa": cosa, "da": da, "a": a, **extra})
+    n["modifiche"] = n["modifiche"][-30:]
+
+
+def aggiorna_dettaglio(n, id_bando):
+    """Prima lettura: salva la scheda. Letture successive: annota che cosa e' cambiato."""
     d = leggi_dettaglio(id_bando)
+    gia_letta = "testo" in n
     testi = []
     for campo in ("descrizione", "descrizioneFeed", "requisitiSpecifici"):
         t = testo_pulito(d.get(campo))
         if t and t not in testi:
             testi.append(t)
-    n["testo"] = " ".join(testi)[:2500]
-    n["posti"] = d.get("numPosti")
+    testo, posti, stato = " ".join(testi)[:2500], d.get("numPosti"), d.get("statusLabel")
+    documenti = {}
+    for a in (d.get("allegati") or []) + ((d.get("group") or {}).get("allegati") or []):
+        if re.fullmatch(r"[0-9a-fA-F-]{36}", str(a.get("mediaId") or "")):
+            documenti[a["mediaId"]] = str(a.get("label") or "Documento")[:200]
+
+    if gia_letta:
+        if posti != n.get("posti"):
+            annota(n, "posti", n.get("posti"), posti)
+        if stato and n.get("stato") and stato != n["stato"]:
+            annota(n, "stato", n["stato"], stato)
+        if testo != n["testo"]:
+            annota(n, "testo")
+            n.pop("sintesi", None)      # la sintesi va rifatta sul testo nuovo
+            n.pop("tentativi", None)
+        if "documenti" in n:
+            for codice, nome in documenti.items():
+                if codice not in n["documenti"]:
+                    annota(n, "documento", a=nome, id=codice)
+    n["testo"], n["posti"], n["documenti"] = testo, posti, documenti
+    n["stato"] = stato or n.get("stato")
     n["profilo"] = testo_pulito(d.get("figuraRicercata"))[:200]
     sito = str(d.get("linkSitoPA") or "")
     n["sito_ente"] = sito if sito.startswith(("http://", "https://")) else ""
+    n["controllato"] = iso(ORA)
 
 
 # ---------------------------------------------------------------- COMUNICAZIONI
@@ -195,6 +223,7 @@ def scheda_comunicazione(c, notizie):
     return {
         "tipo": "comunicazione", "titolo": (c.get("subject") or "Comunicazione").strip(), "ente": ente,
         "sedi": sedi, "zone": zone, "categorie": [c.get("categoryName") or "Altro"],
+        "bando": f"bando:{id_concorso}" if id_concorso else None,
         "concorso": (c.get("concorsoTitle") or "").strip(), "pubblicata": c.get("dateFirstPublish"),
         "link": f"{SITO}/comunicazioni/dettaglio-comunicazione/?comunicazione_id={c['id']}",
     }
@@ -270,9 +299,9 @@ def chiedi_a_groq(chiave, gruppo):
 def riassumi(notizie):
     chiave = os.environ.get("GROQ_API_KEY", "").strip()
     coda = [n for n in notizie.values()
-            if n["tipo"] == "bando" and aperto(n) and di_interesse(n) and not n.get("sintesi")
+            if n["tipo"] == "bando" and aperto(n) and di_interesse(n) and not n.get("sintesi") and n.get("tentativi", 0) < 2
             and n.get("testo")]
-    coda.sort(key=lambda n: ("campania" in n["zone"], n.get("pubblicata") or ""), reverse=True)
+    coda.sort(key=lambda n: n.get("pubblicata") or "", reverse=True)
     print("Bandi in attesa di sintesi:", len(coda))
     if not chiave:
         print("GROQ_API_KEY non impostata: salto i riassunti")
@@ -288,6 +317,8 @@ def riassumi(notizie):
         if risposta is None:
             print("Groq non disponibile: riprovo al prossimo giro")
             break
+        for n in gruppo:
+            n["tentativi"] = n.get("tentativi", 0) + 1
         for i, sintesi in risposta.items():
             gruppo[i - 1]["sintesi"] = sintesi
             gruppo[i - 1].pop("riassunto", None)
@@ -366,7 +397,14 @@ def main():
     def registra(chiave, scheda):
         viste.add(chiave)
         if chiave in notizie:
-            notizie[chiave].update(scheda)
+            n = notizie[chiave]
+            if n["tipo"] == "bando":
+                for campo in ("scadenza", "titolo"):
+                    if n.get(campo) != scheda.get(campo):
+                        annota(n, campo, n.get(campo), scheda.get(campo))
+                if n.get("stato") and scheda.get("stato") and n["stato"] != scheda["stato"]:
+                    annota(n, "stato", n["stato"], scheda["stato"])
+            n.update(scheda)
             return
         scheda["chiave"] = chiave
         scheda["scoperta"] = (scheda.get("pubblicata") or iso(ORA)) if prima_volta else iso(ORA)
@@ -381,15 +419,20 @@ def main():
     except Exception as e:
         errori.append(f"BANDI: {type(e).__name__} {e}")
 
-    da_leggere = sorted((n for n in notizie.values() if n["tipo"] == "bando" and "testo" not in n
-                         and di_interesse(n) and aperto(n)), key=lambda n: n.get("pubblicata") or "", reverse=True)
-    for n in da_leggere[:MAX_DETTAGLI]:
+    seguiti = [n for n in notizie.values() if n["tipo"] == "bando" and di_interesse(n) and aperto(n)]
+    da_leggere = sorted((n for n in seguiti if "testo" not in n), key=lambda n: n.get("pubblicata") or "", reverse=True)
+    ieri = iso(ORA - timedelta(hours=20))
+    da_controllare = sorted((n for n in seguiti if "testo" in n and n.get("controllato", "") < ieri),
+                            key=lambda n: n.get("controllato", ""))
+    for n in da_leggere[:MAX_DETTAGLI] + da_controllare[:MAX_CONTROLLI]:
         try:
-            aggiungi_dettaglio(n, n["chiave"].split(":", 1)[1])
+            aggiorna_dettaglio(n, n["chiave"].split(":", 1)[1])
         except Exception as e:
             print("Dettaglio non letto:", n["link"], type(e).__name__)
         time.sleep(0.3)
-    print("Schede complete da leggere:", len(da_leggere))
+    print("Schede nuove da leggere:", len(da_leggere), "| da ricontrollare:", len(da_controllare))
+    print("Modifiche trovate:", dict(Counter(
+        m["cosa"] for n in notizie.values() for m in n.get("modifiche", []) if m["quando"] == iso(ORA))))
 
     try:
         comunicazioni = leggi_comunicazioni(notizie)
@@ -397,6 +440,8 @@ def main():
             chiave = f"com:{id_com}"
             if chiave in notizie:
                 viste.add(chiave)
+                if c.get("concorsoId"):
+                    notizie[chiave]["bando"] = f"bando:{c['concorsoId']}"
             else:
                 registra(chiave, scheda_comunicazione(c, notizie))
         print("Comunicazioni lette:", len(comunicazioni))

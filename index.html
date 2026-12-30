@@ -34,7 +34,7 @@ h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25r
 #elenco>li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:1.1rem 1rem;border-bottom:1px solid var(--riga)}
 #elenco>li.giorno{display:block;background:var(--limone);padding:.55rem 1rem;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif}
 #visto{border:1px solid var(--cobalto);background:#fff;color:var(--cobalto);border-radius:4px;padding:.45rem .9rem;font-weight:700}
-#conto{background:var(--limone);color:var(--inchiostro);border-radius:4px;padding:0 .4rem;margin-left:.35rem;font-weight:700}
+.conto{background:var(--limone);color:var(--inchiostro);border-radius:4px;padding:0 .4rem;margin-left:.35rem;font-weight:700}
 .termine{text-align:center;line-height:1.15;color:var(--grigio);font-size:.9rem}
 .termine strong{display:block;font:800 2.5rem/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--cobalto)}
 .termine span{display:block;margin-top:.3rem}
@@ -51,6 +51,11 @@ h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow
 .sintesi h3{font:700 1rem/1.4 inherit;font-size:1rem;margin:0 0 .15rem}
 .sintesi ul{margin:0;padding-left:1.15rem}
 .sintesi li{margin-bottom:.15rem}
+.cambiato{background:#fff6c9;border-left:5px solid var(--limone);padding:.7rem .9rem;margin:0 0 .8rem}
+.cambiato h3{font-size:1rem;margin:0 0 .25rem}
+.cambiato ul,.storia ul{margin:0;padding-left:1.15rem}
+.cambiato a,.storia a{color:var(--cobalto)}
+.cambiato button{margin-top:.5rem;border:1px solid var(--cobalto);background:#fff;color:var(--cobalto);border-radius:4px;padding:.35rem .8rem;font-weight:700}
 .controlla{color:var(--rosso);margin:0 0 .6rem;font-size:.95rem}
 .attesa{color:var(--grigio)}
 .riassunto{margin:0 0 .6rem;max-width:68ch}
@@ -89,7 +94,7 @@ footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
 <div class="filtri" id="filtri" hidden><div class="dentro">
   <div id="schede" role="group" aria-label="Cosa vuoi vedere"></div>
   <div class="scelte">
-    <label>Dove<select id="zona"></select></label>
+    <label id="dove">Dove<select id="zona"></select></label>
     <label id="quale">Che cosa<select id="tipo"></select></label>
     <label id="come">In ordine di<select id="ordine"><option value="recenti">Più recenti</option><option value="scadenza">Scadenza vicina</option></select></label>
   </div>
@@ -120,10 +125,12 @@ const ORA = Date.now(), GIORNO = 864e5;
 // Le novità restano tali finché non si preme "Ho visto tutto". La prima volta: ultimi 2 giorni.
 let visto = memoria.leggi("visto", null), vistoPrima = null, aggiornato = ORA;
 if (visto === null) { visto = ORA - 2 * GIORNO; memoria.scrivi("visto", visto) }
-const salvate = new Set(memoria.leggi("salvate", []));
+// Per ogni bando salvato: una copia (inPA e l'archivio prima o poi lo tolgono) e fin dove hai letto le novità.
+let salvate = memoria.leggi("salvate", {});
+if (Array.isArray(salvate)) salvate = Object.fromEntries(salvate.map(k => [k, {copia:null, letto:new Date(ORA).toISOString()}]));
 const stato = {zona: memoria.leggi("zona", "noi"), scheda: "novita", tipo: "tutto", testo: "", quante: 30};
 if (!ZONE[stato.zona]) stato.zona = "noi";
-let notizie = [];
+let notizie = [], perChiave = new Map();
 
 const semplice = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const giornoRoma = d => Date.parse(new Date(d).toLocaleDateString("en-CA", {timeZone:"Europe/Rome"}));
@@ -142,7 +149,7 @@ function genere(n){
 }
 function passa(n, scelte = stato){
   const {scheda, zona, tipo, testo} = scelte;
-  if (scheda === "salvate") { if (!salvate.has(n.chiave)) return false }
+  if (scheda === "salvate") { if (!salvate[n.chiave]) return false }
   else {
     if (chiuso(n)) return false;
     if (scheda === "novita" ? !nuova(n) : (scheda === "bandi") !== (n.tipo === "bando")) return false;
@@ -201,6 +208,44 @@ function elenco(titolo, voci){
   d.append(el("h3", "", titolo), u);
   return d;
 }
+const giornoOra = d => d ? dataIt(d, {year:"numeric"}) + " alle " + new Date(d).toLocaleTimeString("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"}) : "non indicata";
+function racconta(m){
+  const li = el("li");
+  if (m.cosa === "scadenza") li.append("Scadenza cambiata: prima " + giornoOra(m.da) + ", ora " + giornoOra(m.a));
+  else if (m.cosa === "posti") li.append("Posti cambiati: prima " + (m.da ?? "non indicati") + ", ora " + (m.a ?? "non indicati"));
+  else if (m.cosa === "stato") li.append("Stato cambiato: prima " + m.da + ", ora " + m.a);
+  else if (m.cosa === "titolo") li.append("Titolo cambiato. Prima era: " + m.da);
+  else if (m.cosa === "documento") li.append("Nuovo documento: ", link("https://portale.inpa.gov.it/api/media/" + encodeURIComponent(m.id), m.a));
+  else if (m.cosa === "comunicazione") li.append(m.categoria + ": ", link(m.link, m.a));
+  else li.append("Il testo del bando è cambiato: rileggilo");
+  li.append(" (" + dataIt(m.quando) + ")");
+  return li;
+}
+// Tutto ciò che è successo a un bando: modifiche alla scheda e comunicazioni collegate.
+function vicende(n){
+  const com = notizie.filter(c => c.tipo === "comunicazione" && (c.bando ? c.bando === n.chiave : c.concorso && c.concorso === n.titolo))
+    .map(c => ({quando:c.scoperta, cosa:"comunicazione", categoria:c.categorie.join(", "), a:c.titolo, link:c.link}));
+  return [...(n.modifiche || []), ...com].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando));
+}
+const daLeggere = n => salvate[n.chiave] ? vicende(n).filter(m => Date.parse(m.quando) > Date.parse(salvate[n.chiave].letto)) : [];
+const listaSalvati = () => Object.entries(salvate).map(([k, v]) => perChiave.get(k) || v.copia).filter(Boolean);
+function storia(n){
+  const nuove = daLeggere(n), vecchie = vicende(n).filter(m => !nuove.includes(m) && !nuove.some(x => x.quando === m.quando && x.a === m.a && x.cosa === m.cosa)), pezzi = [];
+  if (nuove.length) {
+    const d = el("div", "cambiato"), u = el("ul"), b = el("button", "", "Ho visto");
+    u.append(...nuove.map(racconta));
+    b.onclick = () => { salvate[n.chiave].letto = new Date(Math.max(aggiornato, ...nuove.map(m => Date.parse(m.quando)))).toISOString(); memoria.scrivi("salvate", salvate); mostra() };
+    d.append(el("h3", "", "Novità su questo bando"), u, b);
+    pezzi.push(d);
+  }
+  if (vecchie.length) {
+    const d = el("details", "storia"), u = el("ul");
+    u.append(...vecchie.map(racconta));
+    d.append(el("summary", "", "Cosa è successo finora (" + vecchie.length + ")"), u);
+    pezzi.push(d);
+  }
+  return pezzi;
+}
 function sintesi(n){
   const s = n.sintesi, d = el("div", "sintesi"), pezzi = [d];
   if (s.figure.length) d.append(elenco("Chi cercano", s.figure.map(f => (f.posti ? f.posti + " " : "") + f.profilo)));
@@ -209,14 +254,16 @@ function sintesi(n){
   if (somma && n.posti && somma !== Number(n.posti)) pezzi.push(el("p", "controlla", "I numeri non tornano: qui sopra " + somma + ", nella scheda inPA " + n.posti + ". Controlla il bando."));
   return pezzi;
 }
+const copia = ({_testo, ...n}) => n;
 function riga(n){
   const li = el("li"), c = el("div", "corpo"), e = el("div", "etichette"), a = el("div", "azioni");
   const q = el("div", "riquadri"), dove = destinazione(n);
   if (n.ente) q.append(el("span", "ente", n.ente));
   if (dove) q.append(dove);
   c.append(el("h2", "", n.titolo), q);
+  if (stato.scheda === "salvate" && n.tipo === "bando") c.append(...storia(n));
   if (n.sintesi) c.append(...sintesi(n));
-  else if (n.riassunto) c.append(el("p", "riassunto", n.riassunto));
+  else if (n.testo && !chiuso(n) && (n.tentativi || 0) < 2) c.append(el("p", "riassunto attesa", "Elenco di figure e requisiti in preparazione: arriva in uno dei prossimi aggiornamenti."));
   else if (n.testo) c.append(el("p", "riassunto attesa", n.testo.length > 260 ? n.testo.slice(0, 260).replace(/\s+\S*$/, "") + "…" : n.testo));
   if (n.concorso && n.concorso !== n.titolo) c.append(el("p", "riassunto", "Riguarda: " + n.concorso));
   if (nuova(n) && stato.scheda !== "novita") e.append(el("span", "nuova", "Nuova"));
@@ -225,22 +272,21 @@ function riga(n){
   if (n.sintesi?.contratto) e.append(el("span", "", n.sintesi.contratto));
   if (n.valutazione) e.append(el("span", "", n.valutazione));
   c.append(e);
-  if (n.testo && (n.sintesi || n.riassunto || n.testo.length > 260)) {
+  if (n.testo) {
     const d = el("details");
     d.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.titolo), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
     c.append(d);
   }
   a.append(link(n.link, n.tipo === "bando" ? "Apri il bando" : "Apri su inPA"));
   if (n.sito_ente) a.append(link(n.sito_ente, "Sito dell'ente"));
-  const s = el("button", "", salvate.has(n.chiave) ? "Togli dai salvati" : "Salva");
+  const s = el("button", "", salvate[n.chiave] ? "Togli dai salvati" : "Salva");
   s.onclick = () => {
-    salvate.has(n.chiave) ? salvate.delete(n.chiave) : salvate.add(n.chiave);
-    memoria.scrivi("salvate", [...salvate]);
-    if (stato.scheda === "salvate") mostra(); else s.textContent = salvate.has(n.chiave) ? "Togli dai salvati" : "Salva";
+    if (salvate[n.chiave]) delete salvate[n.chiave];
+    else salvate[n.chiave] = {copia:copia(n), letto:new Date(aggiornato).toISOString()};
+    memoria.scrivi("salvate", salvate);
+    if (stato.scheda === "salvate") mostra(); else { s.textContent = salvate[n.chiave] ? "Togli dai salvati" : "Salva"; contaNovita() }
   };
-  const w = link("https://wa.me/?text=" + encodeURIComponent(n.titolo + "\n" + n.link), "Manda su WhatsApp");
-  w.style.fontWeight = "400";
-  a.append(s, w);
+  a.append(s);
   c.append(a);
   li.append(termine(n), c);
   return li;
@@ -268,16 +314,20 @@ function righe(trovate){
 }
 function contaNovita(){
   const q = notizie.filter(n => passa(n, {scheda:"novita", zona:stato.zona, tipo:"tutto", testo:""})).length;
-  $("schede").firstChild.replaceChildren("Novità", ...(q ? [Object.assign(el("span", "", q), {id:"conto"})] : []));
+  $("schede").firstChild.replaceChildren("Novità", ...(q ? [Object.assign(el("span", "", q), {className:"conto"})] : []));
+  const s = listaSalvati().filter(n => daLeggere(n).length).length;
+  $("schede").lastChild.replaceChildren("Salvati", ...(s ? [el("span", "conto", s)] : []));
   document.title = (q ? "(" + q + ") " : "") + "Bacheca concorsi";
 }
 function mostra(){
   contaNovita();
-  const trovate = notizie.filter(n => passa(n)), novita = stato.scheda === "novita";
+  const trovate = (stato.scheda === "salvate" ? listaSalvati() : notizie).filter(n => passa(n)), novita = stato.scheda === "novita";
   $("visto").hidden = !(novita && !stato.testo && stato.tipo === "tutto" && (trovate.length || vistoPrima !== null));
   $("visto").textContent = trovate.length ? "Ho visto tutto" : "Annulla: rimettile tra le novità";
-  $("come").hidden = novita;
+  $("come").hidden = novita || stato.scheda === "salvate";
+  $("dove").hidden = stato.scheda === "salvate";
   if (novita) trovate.sort((a, b) => giornoRoma(b.scoperta) - giornoRoma(a.scoperta) || (b.tipo === "bando") - (a.tipo === "bando"));
+  else if (stato.scheda === "salvate") trovate.sort((a, b) => (daLeggere(b).length > 0) - (daLeggere(a).length > 0) || (Date.parse(b.pubblicata) || 0) - (Date.parse(a.pubblicata) || 0));
   else if ($("ordine").value === "scadenza") trovate.sort((a, b) => (Date.parse(a.scadenza) || Infinity) - (Date.parse(b.scadenza) || Infinity) || 0);
   $("quale").hidden = !["novita", "bandi"].includes(stato.scheda);
   $("elenco").replaceChildren(...righe(trovate));
@@ -285,7 +335,7 @@ function mostra(){
   $("conta").textContent = trovate.length.toLocaleString("it-IT") + (stato.scheda === "bandi" ? (trovate.length === 1 ? " bando aperto" : " bandi aperti") : (trovate.length === 1 ? " notizia" : " notizie") + (novita ? " da vedere" : ""));
   $("altro").hidden = trovate.length <= stato.quante;
   $("vuoto").hidden = !!trovate.length;
-  $("vuoto").textContent = stato.scheda === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto un bando per ritrovarlo qui."
+  $("vuoto").textContent = stato.scheda === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto un bando per ritrovarlo qui e seguire scadenza, documenti e graduatorie."
     : novita && !stato.testo && stato.tipo === "tutto" ? "Sei in pari: non c'è niente di nuovo. Le prossime notizie compariranno qui."
     : "Niente con queste scelte. In «Dove» prova «Tutta Italia», oppure cambia parola.";
 }
@@ -326,7 +376,14 @@ async function apri(d, parola){
 }
 function entra(d){
   notizie = d.notizie;
-  for (const n of notizie) n._testo = semplice([n.titolo, n.ente, n.sedi.join(" "), n.categorie.join(" "), n.riassunto, JSON.stringify(n.sintesi || ""), n.testo, n.profilo, n.concorso].filter(Boolean).join(" "));
+  const indicizza = n => n._testo = semplice([n.titolo, n.ente, n.sedi.join(" "), n.categorie.join(" "), JSON.stringify(n.sintesi || ""), n.testo, n.profilo, n.concorso].filter(Boolean).join(" "));
+  notizie.forEach(indicizza);
+  perChiave = new Map(notizie.map(n => [n.chiave, n]));
+  for (const [k, v] of Object.entries(salvate)) {
+    if (perChiave.has(k)) v.copia = copia(perChiave.get(k));
+    else if (v.copia) indicizza(v.copia);
+  }
+  memoria.scrivi("salvate", salvate);
   $("aggiornato").textContent = "Aggiornata " + new Date(d.aggiornato).toLocaleString("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
   aggiornato = Date.parse(d.aggiornato);
   $("accesso").hidden = true;
