@@ -68,6 +68,7 @@ h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow
 .luogo{background:var(--c);color:#fff;border:1px solid var(--c);font-weight:700}
 #elenco>li.giorno:first-child{margin-top:0}
 .sintesi{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.5rem;margin-bottom:.8rem}
+.sintesi>div:only-child{grid-column:1/-1}
 .sintesi h3{font:700 1rem/1.4 inherit;font-size:1rem;margin:0 0 .15rem}
 .sintesi ul{margin:0;padding-left:1.15rem}
 .sintesi li{margin-bottom:.15rem}
@@ -206,7 +207,8 @@ function cosa(n){
   const f = n.sintesi?.figure || [], c = el("span", "cosa");
   if (n.tipo !== "bando" || !f.length) { c.textContent = n.titolo + (n.concorso && n.concorso !== n.titolo ? ": " + n.concorso : ""); c.classList.add("grezzo"); return c }
   const nomi = f.map(x => x.profilo);
-  if (n.posti) c.append(el("strong", "", n.posti + (Number(n.posti) === 1 ? " posto" : " posti")), " ");
+  const totale = f.every(x => x.posti) ? f.reduce((t, x) => t + x.posti, 0) : 0;
+  if (totale) c.append(el("strong", "", totale + (totale === 1 ? " posto" : " posti")), " ");
   c.append(nomi.slice(0, 3).join(", ") + (nomi.length > 3 ? " e altre " + (nomi.length - 3) + " figure" : ""));
   return c;
 }
@@ -235,7 +237,6 @@ const giornoOra = d => d ? dataIt(d, {year:"numeric"}) + " alle " + new Date(d).
 function racconta(m){
   const li = el("li");
   if (m.cosa === "scadenza") li.append("Scadenza cambiata: prima " + giornoOra(m.da) + ", ora " + giornoOra(m.a));
-  else if (m.cosa === "posti") li.append("Posti cambiati: prima " + (m.da ?? "non indicati") + ", ora " + (m.a ?? "non indicati"));
   else if (m.cosa === "stato") li.append("Stato cambiato: prima " + m.da + ", ora " + m.a);
   else if (m.cosa === "titolo") li.append("Titolo cambiato. Prima era: " + m.da);
   else if (m.cosa === "documento") li.append("Nuovo documento: ", link("https://portale.inpa.gov.it/api/media/" + encodeURIComponent(m.id), m.a));
@@ -248,7 +249,7 @@ function racconta(m){
 function vicende(n){
   const com = notizie.filter(c => c.tipo === "comunicazione" && (c.bando ? c.bando === n.chiave : c.concorso && c.concorso === n.titolo))
     .map(c => ({quando:c.scoperta, cosa:"comunicazione", categoria:c.categorie.join(", "), a:c.titolo, link:c.link}));
-  return [...(n.modifiche || []), ...com].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando));
+  return [...(n.modifiche || []).filter(m => m.cosa !== "posti"), ...com].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando));
 }
 const daLeggere = n => salvate[n.chiave] ? vicende(n).filter(m => Date.parse(m.quando) > Date.parse(salvate[n.chiave].letto)) : [];
 const listaSalvati = () => Object.entries(salvate).map(([k, v]) => perChiave.get(k) || v.copia).filter(Boolean);
@@ -271,10 +272,17 @@ function storia(n){
 }
 function sintesi(n){
   const s = n.sintesi, d = el("div", "sintesi"), pezzi = [d];
-  if (s.figure.length) d.append(elenco("Chi cercano", s.figure.map(f => (f.posti ? f.posti + " " : "") + f.profilo)));
-  if (s.partecipa.length) d.append(elenco("Chi può partecipare", s.partecipa));
-  const somma = s.figure.every(f => f.posti) ? s.figure.reduce((t, f) => t + f.posti, 0) : 0;
-  if (somma && n.posti && somma !== Number(n.posti)) pezzi.push(el("p", "controlla", "I numeri non tornano: qui sopra " + somma + ", nella scheda inPA " + n.posti + ". Controlla il bando."));
+  if (s.figure.length) {
+    const cercano = elenco("Chi cercano", []);
+    for (const f of s.figure) {
+      const li = el("li", "", (f.posti ? f.posti + " " : "") + f.profilo + (f.sedi ? ": " : ""));
+      for (const p of (f.sedi || "").replace(/^([^\d,]+) \d+$/, "$1").split(/((?:Napoli|Salerno|Caserta|Avellino|Benevento|Campania)(?: \d+)?)/i)) li.append(/^(napoli|salerno|caserta|avellino|benevento|campania)/i.test(p) ? el("b", "", p) : p);
+      cercano.lastChild.append(li);
+    }
+    d.append(cercano);
+  }
+  if (s.partecipa.length && s.v >= 2) d.append(elenco("Chi può partecipare", s.partecipa));
+  if (s.non_torna) pezzi.push(el("p", "controlla", "I numeri non tornano: le figure sommano " + s.non_torna[0] + ", il bando parla di " + s.non_torna[1] + " posti. Controlla il bando."));
   return pezzi;
 }
 const copia = ({_testo, ...n}) => n;
@@ -292,10 +300,9 @@ function riga(n){
   if (nuova(n) && stato.scheda !== "novita") e.append(el("span", "nuova", "Nuova"));
   if (n.categorie.join() !== "Altro") e.append(el("span", "", n.categorie.join(", ")));
   if (n.sintesi?.contratto) e.append(el("span", "", n.sintesi.contratto));
-  if (n.valutazione) e.append(el("span", "", n.valutazione));
   if (n.scadenza) e.append(el("span", "", "Domande entro le " + new Date(n.scadenza).toLocaleTimeString("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"}) + " del " + dataIt(n.scadenza)));
   if (e.childNodes.length) c.append(e);
-  if (n.testo) { const t = el("details"); t.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : ""))); c.append(t) }
+  if (n.testo) { const t = el("details"); t.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.testo + (n.testo.length >= 3000 ? "…" : ""))); c.append(t) }
   a.append(link(n.link, n.tipo === "bando" ? "Apri il bando" : "Apri su inPA"));
   const s = el("button", "", salvate[n.chiave] ? "Togli dai salvati" : "Salva");
   s.onclick = () => {
