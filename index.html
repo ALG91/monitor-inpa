@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17338f">
+<title>Bacheca concorsi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317338f'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='%23f7d84a' stroke-width='3'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--cobalto:#17338f;--limone:#f7d84a;--carta:#fff;--fondo:#eef2fa;--inchiostro:#16224d;--grigio:#56618a;--riga:#cfd8ec;--rosso:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--inchiostro);font:1.0625rem/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--limone);outline-offset:2px;box-shadow:0 0 0 2px var(--inchiostro)}
+[hidden]{display:none!important}
+.dentro{max-width:54rem;margin:0 auto;padding:0 1rem}
+.testata{background:var(--cobalto);color:#fff;padding:1.25rem 0 1rem}
+h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25rem}
+.testata p{margin:0 0 1rem;color:#d9e2ff}
+.cerca{width:100%;padding:.7rem .9rem;border:0;border-radius:4px;background:#fff;color:var(--inchiostro)}
+.filtri{background:var(--carta);border-bottom:1px solid var(--riga);position:sticky;top:0;z-index:2;padding:.6rem 0}
+.gruppo{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 3px;scrollbar-width:none}
+.gruppo::-webkit-scrollbar{display:none}
+.gruppo button{white-space:nowrap;border:1px solid var(--riga);background:#fff;border-radius:4px;padding:.35rem .75rem}
+.gruppo button[aria-pressed=true]{background:var(--limone);border-color:var(--inchiostro);font-weight:700}
+.zone button[aria-pressed=true]{background:var(--cobalto);border-color:var(--cobalto);color:#fff}
+.barra{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center;padding:1rem 0 .5rem}
+.barra p{margin:0;color:var(--grigio)}
+.barra select{padding:.35rem;border:1px solid var(--riga);border-radius:4px;background:#fff}
+#elenco{list-style:none;margin:0;padding:0;background:var(--carta);border-top:3px solid var(--cobalto)}
+#elenco>li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:1.1rem 1rem;border-bottom:1px solid var(--riga)}
+.termine{text-align:center;line-height:1.15;color:var(--grigio);font-size:.9rem}
+.termine strong{display:block;font:800 2.5rem/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--cobalto)}
+.termine span{display:block;margin-top:.3rem}
+.urgente,.urgente strong{color:var(--rosso)}
+.corpo{min-width:0;overflow-wrap:anywhere}
+h2{font:600 1.15rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .3rem}
+.ente{margin:0 0 .5rem;color:var(--grigio)}
+.riassunto{margin:0 0 .6rem;max-width:68ch}
+.etichette{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0 0 .6rem;font-size:.95rem}
+.nuova{background:var(--limone);padding:0 .4rem;font-weight:700}
+.azioni{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+.azioni a{color:var(--cobalto);font-weight:700}
+.azioni button{border:0;background:none;padding:0;color:var(--cobalto);text-decoration:underline}
+.azioni a,.azioni button{min-height:2rem;display:inline-flex;align-items:center}
+details{margin-bottom:.4rem}
+summary{cursor:pointer;color:var(--cobalto)}
+#altro{display:block;margin:1.25rem auto;padding:.7rem 1.4rem;border:0;border-radius:4px;background:var(--cobalto);color:#fff;font-weight:700}
+#vuoto{background:var(--carta);padding:2rem 1rem;margin:0}
+footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
+@media(max-width:34rem){#elenco>li{grid-template-columns:4.2rem 1fr;gap:.75rem;padding:1rem .75rem}.termine{font-size:.82rem}.termine strong{font-size:2rem}}
+</style>
+</head>
+<body>
+<header class="testata"><div class="dentro">
+  <h1>Bacheca concorsi</h1>
+  <p id="aggiornato">Carico le notizie…</p>
+  <input class="cerca" id="cerca" type="search" placeholder="Cerca: infermiere, Salerno, informatico…" aria-label="Cerca nelle notizie">
+</div></header>
+<div class="filtri"><div class="dentro">
+  <div class="gruppo zone" id="zone" role="group" aria-label="Zona"></div>
+  <div class="gruppo" id="tipi" role="group" aria-label="Tipo di notizia"></div>
+</div></div>
+<main class="dentro">
+  <div class="barra">
+    <p id="conta" aria-live="polite"></p>
+    <label>Ordina per <select id="ordine"><option value="recenti">più recenti</option><option value="scadenza">scadenza vicina</option></select></label>
+  </div>
+  <ul id="elenco"></ul>
+  <p id="vuoto" hidden></p>
+  <button id="altro" hidden>Mostra altre</button>
+</main>
+<footer><div class="dentro">
+  Raccolta privata di notizie pubblicate su <a href="https://www.inpa.gov.it">inpa.gov.it</a>: non è il sito ufficiale.
+  I riassunti sono scritti da un'intelligenza artificiale e possono contenere errori. Prima di candidarti leggi sempre il bando e controlla la scadenza.
+</div></footer>
+<script>
+const ZONE = {noi:"Campania e nazionali", campania:"Campania", nazionale:"Nazionali", non_indicata:"Area non indicata", tutte:"Tutta Italia"};
+const TIPI = {tutto:"Tutto", concorsi:"Concorsi", mobilita:"Mobilità", selezioni:"Selezioni ed esperti", altri:"Altri avvisi", comunicazioni:"Graduatorie e comunicazioni", articoli:"Articoli", scadenza:"Scadono in 7 giorni", nuove:"Nuove", salvate:"Salvate", chiusi:"Chiusi"};
+const $ = id => document.getElementById(id);
+const memoria = {
+  leggi(k, v){ try { return JSON.parse(localStorage.getItem(k)) ?? v } catch { return v } },
+  scrivi(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+const ORA = Date.now(), GIORNO = 864e5;
+const ultimaVisita = memoria.leggi("visita", ORA - GIORNO);
+const salvate = new Set(memoria.leggi("salvate", []));
+const stato = {zona: memoria.leggi("zona", "noi"), tipo: "tutto", testo: "", quante: 30};
+if (!ZONE[stato.zona]) stato.zona = "noi";
+let notizie = [];
+
+const semplice = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const giornoRoma = d => Date.parse(new Date(d).toLocaleDateString("en-CA", {timeZone:"Europe/Rome"}));
+const mancano = n => Math.round((giornoRoma(n.scadenza) - giornoRoma(ORA)) / GIORNO);
+const dataIt = (d, extra) => new Date(d).toLocaleDateString("it-IT", {timeZone:"Europe/Rome", day:"numeric", month:"short", ...extra});
+const chiuso = n => n.tipo === "bando" && (n.scadenza ? Date.parse(n.scadenza) < ORA : n.stato === "Chiuso");
+const nuova = n => Date.parse(n.scoperta) > ultimaVisita;
+
+function genere(n){
+  if (n.tipo === "comunicazione") return "comunicazioni";
+  if (n.tipo === "articolo") return "articoli";
+  const c = semplice(n.categorie.join(" "));
+  if (c.includes("mobilita")) return "mobilita";
+  if (c.includes("selezione")) return "selezioni";
+  return c.includes("concors") ? "concorsi" : "altri";
+}
+function passa(n){
+  const {zona, tipo, testo} = stato;
+  if (tipo === "salvate") { if (!salvate.has(n.chiave)) return false }
+  else {
+    if (zona === "noi" ? !(n.zone.includes("campania") || n.zone.includes("nazionale")) : zona !== "tutte" && !n.zone.includes(zona)) return false;
+    if ((tipo === "chiusi") !== chiuso(n)) return false;
+    if (tipo === "nuove" && !nuova(n)) return false;
+    if (tipo === "scadenza" && !(n.scadenza && mancano(n) <= 7)) return false;
+    if (!["tutto","chiusi","nuove","scadenza"].includes(tipo) && genere(n) !== tipo) return false;
+  }
+  return testo.split(/\s+/).every(p => n._testo.includes(p));
+}
+function el(tag, classe, testo){
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (testo != null) e.textContent = testo;
+  return e;
+}
+function link(url, testo){
+  const a = el("a", "", testo);
+  if (/^https?:\/\//.test(url)) a.href = url;
+  a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+function termine(n){
+  const t = el("div", "termine");
+  if (n.tipo !== "bando" || !n.scadenza) { t.append(el("span", "", n.pubblicata ? "uscita il " + dataIt(n.pubblicata) : "senza data")); return t }
+  const g = mancano(n);
+  if (chiuso(n)) t.append("Chiuso", el("span", "", "il " + dataIt(n.scadenza)));
+  else {
+    if (g <= 7) t.classList.add("urgente");
+    if (g === 0) t.append(el("strong", "", "Oggi"));
+    else t.append(el("strong", "", g), g === 1 ? "giorno" : "giorni");
+    const ora = new Date(n.scadenza).toLocaleTimeString("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"});
+    t.append(el("span", "", "scade il " + dataIt(n.scadenza)), el("span", "", "ore " + ora));
+  }
+  return t;
+}
+function riga(n){
+  const li = el("li"), c = el("div", "corpo"), e = el("div", "etichette"), a = el("div", "azioni");
+  c.append(el("h2", "", n.titolo), el("p", "ente", n.ente));
+  if (n.riassunto) c.append(el("p", "riassunto", n.riassunto));
+  if (n.concorso && n.concorso !== n.titolo) c.append(el("p", "riassunto", "Riguarda: " + n.concorso));
+  if (nuova(n)) e.append(el("span", "nuova", "Nuova"));
+  e.append(el("span", "", n.categorie.join(", ")));
+  if (n.posti) e.append(el("span", "", n.posti + (n.posti == 1 ? " posto" : " posti")));
+  if (n.sedi.length) e.append(el("span", "", n.sedi.length > 4 ? n.sedi.length + " sedi" + (n.zone.includes("campania") ? ", anche in Campania" : "") : n.sedi.join(", ")));
+  if (n.valutazione) e.append(el("span", "", n.valutazione));
+  c.append(e);
+  if (n.testo) {
+    const d = el("details");
+    d.append(el("summary", "", n.riassunto ? "Testo di inPA" : "Leggi la descrizione"), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
+    c.append(d);
+  }
+  a.append(link(n.link, n.tipo === "bando" ? "Apri il bando" : "Apri su inPA"));
+  if (n.sito_ente) a.append(link(n.sito_ente, "Sito dell'ente"));
+  const s = el("button", "", salvate.has(n.chiave) ? "Togli dalle salvate" : "Salva");
+  s.onclick = () => {
+    salvate.has(n.chiave) ? salvate.delete(n.chiave) : salvate.add(n.chiave);
+    memoria.scrivi("salvate", [...salvate]);
+    if (stato.tipo === "salvate") mostra(); else s.textContent = salvate.has(n.chiave) ? "Togli dalle salvate" : "Salva";
+  };
+  const w = link("https://wa.me/?text=" + encodeURIComponent(n.titolo + "\n" + n.link), "Manda su WhatsApp");
+  w.style.fontWeight = "400";
+  a.append(s, w);
+  c.append(a);
+  li.append(termine(n), c);
+  return li;
+}
+function mostra(){
+  const trovate = notizie.filter(passa);
+  if ($("ordine").value === "scadenza") trovate.sort((a, b) => (Date.parse(a.scadenza) || Infinity) - (Date.parse(b.scadenza) || Infinity) || 0);
+  $("elenco").replaceChildren(...trovate.slice(0, stato.quante).map(riga));
+  $("elenco").hidden = !trovate.length;
+  $("conta").textContent = trovate.length === 1 ? "1 notizia" : trovate.length.toLocaleString("it-IT") + " notizie";
+  $("altro").hidden = trovate.length <= stato.quante;
+  $("vuoto").hidden = !!trovate.length;
+  $("vuoto").textContent = stato.tipo === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto una notizia per ritrovarla qui."
+    : stato.tipo === "nuove" ? "Niente di nuovo dalla tua ultima visita."
+    : "Nessuna notizia con questi filtri. Prova con «Tutta Italia» o cambia parola.";
+}
+function pulsanti(dove, voci, campo){
+  for (const [k, nome] of Object.entries(voci)) {
+    const b = el("button", "", nome);
+    b.setAttribute("aria-pressed", stato[campo] === k);
+    b.onclick = () => {
+      stato[campo] = k; stato.quante = 30;
+      if (campo === "zona") memoria.scrivi("zona", k);
+      for (const x of $(dove).children) x.setAttribute("aria-pressed", x === b);
+      mostra();
+    };
+    $(dove).append(b);
+  }
+}
+pulsanti("zone", ZONE, "zona");
+pulsanti("tipi", TIPI, "tipo");
+$("cerca").oninput = e => { stato.testo = semplice(e.target.value.trim()); stato.quante = 30; mostra() };
+$("ordine").onchange = mostra;
+$("altro").onclick = () => { stato.quante += 30; mostra() };
+
+fetch("dati.json", {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
+  notizie = d.notizie;
+  for (const n of notizie) n._testo = semplice([n.titolo, n.ente, n.sedi.join(" "), n.categorie.join(" "), n.riassunto, n.testo, n.profilo, n.concorso].filter(Boolean).join(" "));
+  $("aggiornato").textContent = "Aggiornata " + new Date(d.aggiornato).toLocaleString("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
+  memoria.scrivi("visita", ORA);
+  mostra();
+}).catch(() => {
+  $("aggiornato").textContent = "Notizie non disponibili";
+  $("elenco").hidden = true; $("vuoto").hidden = false;
+  $("vuoto").textContent = "Non riesco a caricare le notizie. Controlla la connessione e ricarica la pagina.";
+});
+</script>
+</body>
+</html>
