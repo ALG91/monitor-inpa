@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317338f'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='%23f7d84a' stroke-width='3'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--cobalto:#17338f;--limone:#f7d84a;--carta:#fff;--fondo:#eef2fa;--inchiostro:#16224d;--grigio:#56618a;--riga:#cfd8ec;--rosso:#b3261e}
+:root{--c0:#1d6b3c;--s0:#e3f3e8;--m0:#c4e4cf;--c1:#17338f;--s1:#e4ebfb;--m1:#c6d4f7;--c2:#8f4410;--s2:#fcefdf;--m2:#f5d8b5;--cobalto:#17338f;--limone:#f7d84a;--carta:#fff;--fondo:#eef2fa;--inchiostro:#16224d;--grigio:#56618a;--riga:#cfd8ec;--rosso:#b3261e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--inchiostro);font:1.0625rem/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -30,26 +30,43 @@ h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25r
 .scelte select{padding:.5rem;border:1px solid var(--riga);border-radius:4px;background:#fff;color:var(--inchiostro);font-size:1.0625rem;width:100%}
 .barra{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center;padding:1rem 0 .5rem}
 .barra p{margin:0;color:var(--grigio)}
-#elenco{list-style:none;margin:0;padding:0;background:var(--carta);border-top:3px solid var(--cobalto)}
-#elenco>li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:1.1rem 1rem;border-bottom:1px solid var(--riga)}
-#elenco>li.giorno{display:block;background:var(--limone);padding:.55rem 1rem;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif}
-#elenco>li.parte{display:block;background:#dbe5ff;color:var(--cobalto);padding:.45rem 1rem;font-weight:700}
+#elenco{list-style:none;margin:0;padding:0;}
+.k0{--c:var(--c0);--s:var(--s0);--m:var(--m0)}.k1{--c:var(--c1);--s:var(--s1);--m:var(--m1)}.k2{--c:var(--c2);--s:var(--s2);--m:var(--m2)}
+#elenco>li{border-bottom:1px solid #fff}
+li.k0,li.k1,li.k2{background:var(--s)}
+.testa{display:grid;grid-template-columns:minmax(0,1fr) auto 1rem;gap:1rem;align-items:center;padding:.7rem 1rem;cursor:pointer;list-style:none;color:var(--inchiostro)}
+.testa::-webkit-details-marker,.gruppo-esiti>summary::-webkit-details-marker{display:none}
+.testa:hover{background:var(--m)}
+.testa::after,.gruppo-esiti>summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--grigio);border-bottom:2px solid var(--grigio);transform:rotate(45deg)}
+details[open]>.testa::after,.gruppo-esiti[open]>summary::after{transform:rotate(-135deg)}
+.cosa{overflow-wrap:anywhere;line-height:1.35}
+.cosa strong{color:var(--c)}
+.cosa.grezzo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dettagli{padding:.2rem 1rem 1rem}
+.titolo-inpa{color:var(--grigio);font-size:.95rem;margin:0 0 .8rem}
+.gruppo-esiti>summary{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1.15rem .6rem 1rem;cursor:pointer;list-style:none;background:var(--c);font-weight:700}
+#elenco .gruppo-esiti>summary{color:#fff}
+.gruppo-esiti>summary::after{border-color:#fff}
+.gruppo-esiti ul{list-style:none;margin:0;padding:0}
+.gruppo-esiti li{border-top:1px solid #fff}
+#elenco>li.giorno{display:block;background:var(--limone);color:var(--inchiostro);padding:.6rem 1rem;border-radius:4px;margin:1.2rem 0 .5rem;border:0;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif}
+#elenco>li.parte{background:var(--c);color:#fff;padding:.5rem 1rem;font-weight:700}
+#elenco>li.piu{padding:.7rem 1rem}
+.piu button{border:1px solid var(--c);background:#fff;color:var(--c);border-radius:4px;padding:.4rem .9rem;font-weight:700}
+#elenco .azioni a,#elenco .azioni button,#elenco summary{color:var(--c)}
+#elenco .testa{color:var(--inchiostro)}
 #visto{border:1px solid var(--cobalto);background:#fff;color:var(--cobalto);border-radius:4px;padding:.45rem .9rem;font-weight:700}
 .conto{background:var(--limone);color:var(--inchiostro);border-radius:4px;padding:0 .4rem;margin-left:.35rem;font-weight:700}
-.termine{text-align:center;line-height:1.15;color:var(--grigio);font-size:.9rem}
-.termine b{display:block;font-size:1.05rem;color:var(--inchiostro)}
-.urgente b{color:var(--rosso)}
-.termine strong{display:block;margin:.1rem 0 .2rem;white-space:nowrap;font:800 1.6rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;color:var(--cobalto)}
-.termine span{display:block;margin-top:.3rem}
+.termine{text-align:right;white-space:nowrap;font-size:.95rem;line-height:1.3;color:var(--grigio)}
+.termine strong{display:block;font-size:1.1rem;color:var(--inchiostro)}
 .urgente,.urgente strong{color:var(--rosso)}
 .corpo{min-width:0;overflow-wrap:anywhere}
 h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .3rem}
-.riquadri{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0 .8rem}
-.riquadri span{border-radius:4px;padding:.3rem .65rem;font-weight:700;line-height:1.3}
-.riquadri .ente{background:#dbe5ff;color:var(--cobalto);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.luogo{background:#e4e7ee;color:var(--inchiostro)}
-.luogo.campania{background:#cfeeda;color:#0f4a2a}
-.luogo.nazionale{background:var(--cobalto);color:#fff}
+.riquadri{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 0}
+.riquadri span{border-radius:4px;padding:.1rem .5rem;font-size:.9rem;line-height:1.45}
+.riquadri .ente{background:#fff;color:var(--inchiostro);border:1px solid var(--c);font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.luogo{background:var(--c);color:#fff;border:1px solid var(--c);font-weight:700}
+#elenco>li.giorno:first-child{margin-top:0}
 .sintesi{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.5rem;margin-bottom:.8rem}
 .sintesi h3{font:700 1rem/1.4 inherit;font-size:1rem;margin:0 0 .15rem}
 .sintesi ul{margin:0;padding-left:1.15rem}
@@ -78,7 +95,7 @@ summary{cursor:pointer;color:var(--cobalto)}
 #entra{padding:.7rem 1.4rem;border:0;border-radius:4px;background:var(--cobalto);color:#fff;font-weight:700}
 #errore{color:var(--rosso);font-weight:700;margin:.4rem 0}
 footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
-@media(max-width:34rem){.sintesi{grid-template-columns:1fr;gap:.6rem}#elenco>li{grid-template-columns:4.2rem 1fr;gap:.75rem;padding:1rem .75rem}.termine{font-size:.82rem}.termine strong{font-size:1.3rem}}
+@media(max-width:34rem){.sintesi{grid-template-columns:1fr;gap:.6rem}.testa{gap:.6rem;padding:.7rem .75rem}}
 </style>
 </head>
 <body>
@@ -131,7 +148,7 @@ if (visto === null) { visto = ORA - 2 * GIORNO; memoria.scrivi("visto", visto) }
 // Per ogni bando salvato: una copia (inPA e l'archivio prima o poi lo tolgono) e fin dove hai letto le novità.
 let salvate = memoria.leggi("salvate", {});
 if (Array.isArray(salvate)) salvate = Object.fromEntries(salvate.map(k => [k, {copia:null, letto:new Date(ORA).toISOString()}]));
-const stato = {zona: memoria.leggi("zona", "noi"), scheda: "novita", tipo: "tutto", testo: "", quante: 30};
+const stato = {zona: memoria.leggi("zona", "noi"), scheda: "novita", tipo: "tutto", testo: "", quante: 100};
 if (!ZONE[stato.zona]) stato.zona = "noi";
 let notizie = [], perChiave = new Map();
 
@@ -177,16 +194,21 @@ function link(url, testo){
   return a;
 }
 function termine(n){
-  const t = el("div", "termine");
-  if (n.tipo !== "bando" || !n.scadenza) { t.append(el("span", "", n.pubblicata ? "uscita il " + dataIt(n.pubblicata) : "senza data")); return t }
+  const t = el("span", "termine");
+  if (n.tipo !== "bando" || !n.scadenza) { t.textContent = n.pubblicata ? dataIt(n.pubblicata) : ""; return t }
+  if (chiuso(n)) { t.append(el("strong", "", "Chiuso"), "il " + dataIt(n.scadenza)); return t }
   const g = mancano(n);
-  if (chiuso(n)) t.append("Chiuso", el("span", "", "il " + dataIt(n.scadenza)));
-  else {
-    if (g <= 7) t.classList.add("urgente");
-    const ora = new Date(n.scadenza).toLocaleTimeString("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"});
-    t.append("scade il", el("strong", "", dataIt(n.scadenza)), el("b", "", g === 0 ? "(oggi)" : "(-" + g + " gg)"), el("span", "", "ore " + ora));
-  }
+  if (g <= 7) t.classList.add("urgente");
+  t.append(el("strong", "", dataIt(n.scadenza)), g === 0 ? "(oggi)" : "(-" + g + " gg)");
   return t;
+}
+function cosa(n){
+  const f = n.sintesi?.figure || [], c = el("span", "cosa");
+  if (n.tipo !== "bando" || !f.length) { c.textContent = n.titolo + (n.concorso && n.concorso !== n.titolo ? ": " + n.concorso : ""); c.classList.add("grezzo"); return c }
+  const nomi = f.map(x => x.profilo);
+  if (n.posti) c.append(el("strong", "", n.posti + (Number(n.posti) === 1 ? " posto" : " posti")), " ");
+  c.append(nomi.slice(0, 3).join(", ") + (nomi.length > 3 ? " e altre " + (nomi.length - 3) + " figure" : ""));
+  return c;
 }
 function destinazione(n){
   const tutti = luoghi(n);
@@ -257,27 +279,23 @@ function sintesi(n){
 }
 const copia = ({_testo, ...n}) => n;
 function riga(n){
-  const li = el("li"), c = el("div", "corpo"), e = el("div", "etichette"), a = el("div", "azioni");
-  const q = el("div", "riquadri"), dove = destinazione(n);
+  const li = el("li", "k" + sezione(n)), d = el("details"), testa = el("summary", "testa"), sinistra = el("span"), q = el("span", "riquadri"), c = el("div", "dettagli"), e = el("div", "etichette"), a = el("div", "azioni");
+  const dove = destinazione(n);
   if (n.ente) q.append(el("span", "ente", n.ente));
   if (dove) q.append(dove);
-  c.append(el("h2", "", n.titolo), q);
+  sinistra.append(cosa(n), q);
+  testa.append(sinistra, termine(n));
+  if (n.sintesi?.figure.length) c.append(el("p", "titolo-inpa", n.titolo));
   if (stato.scheda === "salvate" && n.tipo === "bando") c.append(...storia(n));
   if (n.sintesi) c.append(...sintesi(n));
-  else if (n.testo && !chiuso(n) && (n.tentativi || 0) < 2) c.append(el("p", "riassunto attesa", "Elenco di figure e requisiti in preparazione: arriva in uno dei prossimi aggiornamenti."));
-  else if (n.testo) c.append(el("p", "riassunto attesa", n.testo.length > 260 ? n.testo.slice(0, 260).replace(/\s+\S*$/, "") + "…" : n.testo));
   if (n.concorso && n.concorso !== n.titolo) c.append(el("p", "riassunto", "Riguarda: " + n.concorso));
   if (nuova(n) && stato.scheda !== "novita") e.append(el("span", "nuova", "Nuova"));
-  e.append(el("span", "", n.categorie.join(", ")));
-  if (n.posti) e.append(el("span", "", n.posti + (n.posti == 1 ? " posto" : " posti")));
+  if (n.categorie.join() !== "Altro") e.append(el("span", "", n.categorie.join(", ")));
   if (n.sintesi?.contratto) e.append(el("span", "", n.sintesi.contratto));
   if (n.valutazione) e.append(el("span", "", n.valutazione));
-  c.append(e);
-  if (n.testo) {
-    const d = el("details");
-    d.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.titolo), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
-    c.append(d);
-  }
+  if (n.scadenza) e.append(el("span", "", "Domande entro le " + new Date(n.scadenza).toLocaleTimeString("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"}) + " del " + dataIt(n.scadenza)));
+  if (e.childNodes.length) c.append(e);
+  if (n.testo) { const t = el("details"); t.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : ""))); c.append(t) }
   a.append(link(n.link, n.tipo === "bando" ? "Apri il bando" : "Apri su inPA"));
   const s = el("button", "", salvate[n.chiave] ? "Togli dai salvati" : "Salva");
   s.onclick = () => {
@@ -288,7 +306,9 @@ function riga(n){
   };
   a.append(s);
   c.append(a);
-  li.append(termine(n), c);
+  d.append(testa, c);
+  if (stato.scheda === "salvate" && daLeggere(n).length) d.open = true;
+  li.append(d);
   return li;
 }
 function nomeGiorno(n){
@@ -296,18 +316,38 @@ function nomeGiorno(n){
   const d = new Date(n.scoperta).toLocaleDateString("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long"});
   return g === 0 ? "Oggi, " + d : g === 1 ? "Ieri, " + d : d[0].toUpperCase() + d.slice(1);
 }
-const SEZIONI = ["Concorsi e avvisi pubblici", "Mobilità", "Graduatorie ed esiti"];
+const quanteParte = [8, 8];
+const SEZIONI = ["Concorsi e avvisi pubblici", "Mobilità, per chi è già dipendente pubblico", "Graduatorie ed esiti"];
 const sezione = n => n.tipo !== "bando" ? 2 : genere(n) === "mobilita" ? 1 : 0;
 function righe(trovate){
+  if (stato.scheda === "bandi") return [0, 1].flatMap(k => {
+    const parte = trovate.filter(n => sezione(n) === k), resto = parte.length - quanteParte[k];
+    if (!parte.length) return [];
+    const righe = [el("li", "parte k" + k, SEZIONI[k] + " (" + parte.length + ")"), ...parte.slice(0, quanteParte[k]).map(riga)];
+    if (resto > 0) {
+      const li = el("li", "piu k" + k), b = el("button", "", "Mostra altri: " + (resto === 1 ? "ne resta 1" : "ne restano " + resto));
+      b.onclick = () => { quanteParte[k] += 20; mostra() };
+      li.append(b); righe.push(li);
+    }
+    return righe;
+  });
   const visibili = trovate.slice(0, stato.quante);
   if (stato.scheda !== "novita") return visibili.map(riga);
   const quanti = {}, fatte = [];
   for (const n of trovate) { const k = nomeGiorno(n) + sezione(n); quanti[k] = (quanti[k] || 0) + 1 }
-  let giorno = "", parte = -1;
+  let giorno = "", parte = -1, dove = fatte;
   for (const n of visibili) {
     if (nomeGiorno(n) !== giorno) { giorno = nomeGiorno(n); parte = -1; fatte.push(el("li", "giorno", giorno)) }
-    if (sezione(n) !== parte) { parte = sezione(n); fatte.push(el("li", "parte", SEZIONI[parte] + " (" + quanti[giorno + parte] + ")")) }
-    fatte.push(riga(n));
+    if (sezione(n) !== parte) {
+      parte = sezione(n); dove = fatte;
+      const nome = SEZIONI[parte] + " (" + quanti[giorno + parte] + ")";
+      if (parte === 2) {
+        const li = el("li", "k2"), d = el("details", "gruppo-esiti"), u = el("ul"), t = el("summary");
+        t.append(el("span", "", nome)); d.append(t, u); li.append(d); fatte.push(li);
+        dove = {push:x => u.append(x)};
+      } else fatte.push(el("li", "parte k" + parte, nome));
+    }
+    dove.push(riga(n));
   }
   return fatte;
 }
@@ -332,7 +372,7 @@ function mostra(){
   $("elenco").replaceChildren(...righe(trovate));
   $("elenco").hidden = !trovate.length;
   $("conta").textContent = trovate.length.toLocaleString("it-IT") + (stato.scheda === "bandi" ? (trovate.length === 1 ? " bando aperto" : " bandi aperti") : (trovate.length === 1 ? " notizia" : " notizie") + (novita ? " da vedere" : ""));
-  $("altro").hidden = trovate.length <= stato.quante;
+  $("altro").hidden = stato.scheda === "bandi" || trovate.length <= stato.quante;
   $("vuoto").hidden = !!trovate.length;
   $("vuoto").textContent = stato.scheda === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto un bando per ritrovarlo qui e seguire scadenza, documenti e graduatorie."
     : novita && !stato.testo && stato.tipo === "tutto" ? "Sei in pari: non c'è niente di nuovo. Le prossime notizie compariranno qui."
@@ -342,7 +382,7 @@ for (const [k, nome] of Object.entries(SCHEDE)) {
   const b = el("button", "", nome);
   b.setAttribute("aria-pressed", k === stato.scheda);
   b.onclick = () => {
-    stato.scheda = k; stato.quante = 30;
+    stato.scheda = k; stato.quante = 100;
     for (const x of $("schede").children) x.setAttribute("aria-pressed", x === b);
     mostra();
   };
@@ -351,17 +391,17 @@ for (const [k, nome] of Object.entries(SCHEDE)) {
 for (const [campo, voci] of [["zona", ZONE], ["tipo", TIPI]]) {
   for (const [k, nome] of Object.entries(voci)) $(campo).append(new Option(nome, k, false, k === stato[campo]));
   $(campo).onchange = e => {
-    stato[campo] = e.target.value; stato.quante = 30;
+    stato[campo] = e.target.value; stato.quante = 100;
     if (campo === "zona") memoria.scrivi("zona", stato.zona);
     mostra();
   };
 }
-$("cerca").oninput = e => { stato.testo = semplice(e.target.value.trim()); stato.quante = 30; mostra() };
+$("cerca").oninput = e => { stato.testo = semplice(e.target.value.trim()); stato.quante = 100; mostra() };
 $("ordine").onchange = mostra;
 $("visto").onclick = () => {
   if (vistoPrima === null) { vistoPrima = visto; visto = aggiornato }
   else { visto = vistoPrima; vistoPrima = null }
-  memoria.scrivi("visto", visto); stato.quante = 30;
+  memoria.scrivi("visto", visto); stato.quante = 100;
   mostra(); scrollTo(0, 0);
 };
 $("altro").onclick = () => { stato.quante += 30; mostra() };
