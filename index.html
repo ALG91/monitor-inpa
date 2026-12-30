@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -21,15 +22,15 @@ button{cursor:pointer}
 h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25rem}
 .testata p{margin:0 0 1rem;color:#d9e2ff}
 .cerca{width:100%;padding:.7rem .9rem;border:0;border-radius:4px;background:#fff;color:var(--inchiostro)}
-.filtri{background:var(--carta);border-bottom:1px solid var(--riga);position:sticky;top:0;z-index:2;padding:.6rem 0}
-.gruppo{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 3px;scrollbar-width:none}
-.gruppo::-webkit-scrollbar{display:none}
-.gruppo button{white-space:nowrap;border:1px solid var(--riga);background:#fff;border-radius:4px;padding:.35rem .75rem}
-.gruppo button[aria-pressed=true]{background:var(--limone);border-color:var(--inchiostro);font-weight:700}
-.zone button[aria-pressed=true]{background:var(--cobalto);border-color:var(--cobalto);color:#fff}
+.filtri{background:var(--carta);border-bottom:1px solid var(--riga);padding:0 0 .9rem}
+#schede{display:flex;gap:1.4rem;border-bottom:1px solid var(--riga);margin-bottom:.8rem;overflow-x:auto}
+#schede button{border:0;background:none;padding:.8rem 0 .6rem;white-space:nowrap;border-bottom:4px solid transparent}
+#schede button[aria-pressed=true]{font-weight:700;border-color:var(--cobalto);color:var(--cobalto)}
+.scelte{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem}
+.scelte label{display:flex;flex-direction:column;font-size:.95rem;color:var(--grigio);flex:1 1 9rem}
+.scelte select{padding:.5rem;border:1px solid var(--riga);border-radius:4px;background:#fff;color:var(--inchiostro);font-size:1.0625rem;width:100%}
 .barra{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center;padding:1rem 0 .5rem}
 .barra p{margin:0;color:var(--grigio)}
-.barra select{padding:.35rem;border:1px solid var(--riga);border-radius:4px;background:#fff}
 #elenco{list-style:none;margin:0;padding:0;background:var(--carta);border-top:3px solid var(--cobalto)}
 #elenco>li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:1.1rem 1rem;border-bottom:1px solid var(--riga)}
 .termine{text-align:center;line-height:1.15;color:var(--grigio);font-size:.9rem}
@@ -37,8 +38,9 @@ h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25r
 .termine span{display:block;margin-top:.3rem}
 .urgente,.urgente strong{color:var(--rosso)}
 .corpo{min-width:0;overflow-wrap:anywhere}
-h2{font:600 1.15rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .3rem}
+h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .3rem}
 .ente{margin:0 0 .5rem;color:var(--grigio)}
+.attesa{color:var(--grigio)}
 .riassunto{margin:0 0 .6rem;max-width:68ch}
 .etichette{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0 0 .6rem;font-size:.95rem}
 .nuova{background:var(--limone);padding:0 .4rem;font-weight:700}
@@ -61,13 +63,16 @@ footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
   <input class="cerca" id="cerca" type="search" placeholder="Cerca: infermiere, Salerno, informatico…" aria-label="Cerca nelle notizie">
 </div></header>
 <div class="filtri"><div class="dentro">
-  <div class="gruppo zone" id="zone" role="group" aria-label="Zona"></div>
-  <div class="gruppo" id="tipi" role="group" aria-label="Tipo di notizia"></div>
+  <div id="schede" role="group" aria-label="Cosa vuoi vedere"></div>
+  <div class="scelte">
+    <label>Dove<select id="zona"></select></label>
+    <label id="quale">Che cosa<select id="tipo"></select></label>
+    <label>In ordine di<select id="ordine"><option value="recenti">Più recenti</option><option value="scadenza">Scadenza vicina</option></select></label>
+  </div>
 </div></div>
 <main class="dentro">
   <div class="barra">
     <p id="conta" aria-live="polite"></p>
-    <label>Ordina per <select id="ordine"><option value="recenti">più recenti</option><option value="scadenza">scadenza vicina</option></select></label>
   </div>
   <ul id="elenco"></ul>
   <p id="vuoto" hidden></p>
@@ -78,17 +83,18 @@ footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
   I riassunti sono scritti da un'intelligenza artificiale e possono contenere errori. Prima di candidarti leggi sempre il bando e controlla la scadenza.
 </div></footer>
 <script>
-const ZONE = {noi:"Campania e nazionali", campania:"Campania", nazionale:"Nazionali", non_indicata:"Area non indicata", tutte:"Tutta Italia"};
-const TIPI = {tutto:"Tutto", concorsi:"Concorsi", mobilita:"Mobilità", selezioni:"Selezioni ed esperti", altri:"Altri avvisi", comunicazioni:"Graduatorie e comunicazioni", articoli:"Articoli", scadenza:"Scadono in 7 giorni", nuove:"Nuove", salvate:"Salvate", chiusi:"Chiusi"};
+const SCHEDE = {bandi:"Bandi aperti", esiti:"Graduatorie ed esiti", salvate:"Salvati"};
+const ZONE = {noi:"Campania e nazionali", campania:"Solo Campania", nazionale:"Solo nazionali", tutte:"Tutta Italia"};
+const TIPI = {tutto:"Tutti i bandi", concorsi:"Concorsi", mobilita:"Mobilità", selezioni:"Selezioni ed esperti", altri:"Altri avvisi"};
 const $ = id => document.getElementById(id);
 const memoria = {
   leggi(k, v){ try { return JSON.parse(localStorage.getItem(k)) ?? v } catch { return v } },
   scrivi(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
 const ORA = Date.now(), GIORNO = 864e5;
-const ultimaVisita = memoria.leggi("visita", ORA - GIORNO);
+const ultimaVisita = memoria.leggi("visita", null);
 const salvate = new Set(memoria.leggi("salvate", []));
-const stato = {zona: memoria.leggi("zona", "noi"), tipo: "tutto", testo: "", quante: 30};
+const stato = {zona: memoria.leggi("zona", "noi"), scheda: "bandi", tipo: "tutto", testo: "", quante: 30};
 if (!ZONE[stato.zona]) stato.zona = "noi";
 let notizie = [];
 
@@ -97,7 +103,7 @@ const giornoRoma = d => Date.parse(new Date(d).toLocaleDateString("en-CA", {time
 const mancano = n => Math.round((giornoRoma(n.scadenza) - giornoRoma(ORA)) / GIORNO);
 const dataIt = (d, extra) => new Date(d).toLocaleDateString("it-IT", {timeZone:"Europe/Rome", day:"numeric", month:"short", ...extra});
 const chiuso = n => n.tipo === "bando" && (n.scadenza ? Date.parse(n.scadenza) < ORA : n.stato === "Chiuso");
-const nuova = n => Date.parse(n.scoperta) > ultimaVisita;
+const nuova = n => ultimaVisita !== null && Date.parse(n.scoperta) > ultimaVisita;
 
 function genere(n){
   if (n.tipo === "comunicazione") return "comunicazioni";
@@ -108,17 +114,17 @@ function genere(n){
   return c.includes("concors") ? "concorsi" : "altri";
 }
 function passa(n){
-  const {zona, tipo, testo} = stato;
-  if (tipo === "salvate") { if (!salvate.has(n.chiave)) return false }
+  const {scheda, zona, tipo, testo} = stato;
+  if (scheda === "salvate") { if (!salvate.has(n.chiave)) return false }
   else {
-    if (zona === "noi" ? !(n.zone.includes("campania") || n.zone.includes("nazionale")) : zona !== "tutte" && !n.zone.includes(zona)) return false;
-    if ((tipo === "chiusi") !== chiuso(n)) return false;
-    if (tipo === "nuove" && !nuova(n)) return false;
-    if (tipo === "scadenza" && !(n.scadenza && mancano(n) <= 7)) return false;
-    if (!["tutto","chiusi","nuove","scadenza"].includes(tipo) && genere(n) !== tipo) return false;
+    if ((scheda === "bandi") !== (n.tipo === "bando") || chiuso(n)) return false;
+    const nostra = ["campania","nazionale","non_indicata"].some(z => n.zone.includes(z));
+    if (zona === "noi" ? !nostra : zona !== "tutte" && !n.zone.includes(zona)) return false;
+    if (scheda === "bandi" && tipo !== "tutto" && genere(n) !== tipo) return false;
   }
   return testo.split(/\s+/).every(p => n._testo.includes(p));
 }
+const luoghi = n => [...new Set(n.sedi.join(", ").split(", ").filter(Boolean))];
 function el(tag, classe, testo){
   const e = document.createElement(tag);
   if (classe) e.className = classe;
@@ -149,25 +155,27 @@ function riga(n){
   const li = el("li"), c = el("div", "corpo"), e = el("div", "etichette"), a = el("div", "azioni");
   c.append(el("h2", "", n.titolo), el("p", "ente", n.ente));
   if (n.riassunto) c.append(el("p", "riassunto", n.riassunto));
+  else if (n.testo) c.append(el("p", "riassunto attesa", n.testo.length > 260 ? n.testo.slice(0, 260).replace(/\s+\S*$/, "") + "…" : n.testo));
   if (n.concorso && n.concorso !== n.titolo) c.append(el("p", "riassunto", "Riguarda: " + n.concorso));
   if (nuova(n)) e.append(el("span", "nuova", "Nuova"));
   e.append(el("span", "", n.categorie.join(", ")));
   if (n.posti) e.append(el("span", "", n.posti + (n.posti == 1 ? " posto" : " posti")));
-  if (n.sedi.length) e.append(el("span", "", n.sedi.length > 4 ? n.sedi.length + " sedi" + (n.zone.includes("campania") ? ", anche in Campania" : "") : n.sedi.join(", ")));
+  if (!n.sedi.length && n.tipo === "bando") e.append(el("span", "", "Sede non indicata"));
+  if (n.sedi.length) e.append(el("span", "", n.sedi.length > 4 ? n.sedi.length + " sedi" + (n.zone.includes("campania") ? ", anche in Campania" : "") : luoghi(n).join(", ")));
   if (n.valutazione) e.append(el("span", "", n.valutazione));
   c.append(e);
-  if (n.testo) {
+  if (n.testo && (n.riassunto || n.testo.length > 260)) {
     const d = el("details");
-    d.append(el("summary", "", n.riassunto ? "Testo di inPA" : "Leggi la descrizione"), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
+    d.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.titolo), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
     c.append(d);
   }
   a.append(link(n.link, n.tipo === "bando" ? "Apri il bando" : "Apri su inPA"));
   if (n.sito_ente) a.append(link(n.sito_ente, "Sito dell'ente"));
-  const s = el("button", "", salvate.has(n.chiave) ? "Togli dalle salvate" : "Salva");
+  const s = el("button", "", salvate.has(n.chiave) ? "Togli dai salvati" : "Salva");
   s.onclick = () => {
     salvate.has(n.chiave) ? salvate.delete(n.chiave) : salvate.add(n.chiave);
     memoria.scrivi("salvate", [...salvate]);
-    if (stato.tipo === "salvate") mostra(); else s.textContent = salvate.has(n.chiave) ? "Togli dalle salvate" : "Salva";
+    if (stato.scheda === "salvate") mostra(); else s.textContent = salvate.has(n.chiave) ? "Togli dai salvati" : "Salva";
   };
   const w = link("https://wa.me/?text=" + encodeURIComponent(n.titolo + "\n" + n.link), "Manda su WhatsApp");
   w.style.fontWeight = "400";
@@ -179,30 +187,33 @@ function riga(n){
 function mostra(){
   const trovate = notizie.filter(passa);
   if ($("ordine").value === "scadenza") trovate.sort((a, b) => (Date.parse(a.scadenza) || Infinity) - (Date.parse(b.scadenza) || Infinity) || 0);
+  $("quale").hidden = stato.scheda !== "bandi";
   $("elenco").replaceChildren(...trovate.slice(0, stato.quante).map(riga));
   $("elenco").hidden = !trovate.length;
-  $("conta").textContent = trovate.length === 1 ? "1 notizia" : trovate.length.toLocaleString("it-IT") + " notizie";
+  $("conta").textContent = trovate.length.toLocaleString("it-IT") + (stato.scheda === "bandi" ? (trovate.length === 1 ? " bando aperto" : " bandi aperti") : trovate.length === 1 ? " notizia" : " notizie");
   $("altro").hidden = trovate.length <= stato.quante;
   $("vuoto").hidden = !!trovate.length;
-  $("vuoto").textContent = stato.tipo === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto una notizia per ritrovarla qui."
-    : stato.tipo === "nuove" ? "Niente di nuovo dalla tua ultima visita."
-    : "Nessuna notizia con questi filtri. Prova con «Tutta Italia» o cambia parola.";
+  $("vuoto").textContent = stato.scheda === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto un bando per ritrovarlo qui."
+    : "Niente con queste scelte. In «Dove» prova «Tutta Italia», oppure cambia parola.";
 }
-function pulsanti(dove, voci, campo){
-  for (const [k, nome] of Object.entries(voci)) {
-    const b = el("button", "", nome);
-    b.setAttribute("aria-pressed", stato[campo] === k);
-    b.onclick = () => {
-      stato[campo] = k; stato.quante = 30;
-      if (campo === "zona") memoria.scrivi("zona", k);
-      for (const x of $(dove).children) x.setAttribute("aria-pressed", x === b);
-      mostra();
-    };
-    $(dove).append(b);
-  }
+for (const [k, nome] of Object.entries(SCHEDE)) {
+  const b = el("button", "", nome);
+  b.setAttribute("aria-pressed", k === stato.scheda);
+  b.onclick = () => {
+    stato.scheda = k; stato.quante = 30;
+    for (const x of $("schede").children) x.setAttribute("aria-pressed", x === b);
+    mostra();
+  };
+  $("schede").append(b);
 }
-pulsanti("zone", ZONE, "zona");
-pulsanti("tipi", TIPI, "tipo");
+for (const [campo, voci] of [["zona", ZONE], ["tipo", TIPI]]) {
+  for (const [k, nome] of Object.entries(voci)) $(campo).append(new Option(nome, k, false, k === stato[campo]));
+  $(campo).onchange = e => {
+    stato[campo] = e.target.value; stato.quante = 30;
+    if (campo === "zona") memoria.scrivi("zona", stato.zona);
+    mostra();
+  };
+}
 $("cerca").oninput = e => { stato.testo = semplice(e.target.value.trim()); stato.quante = 30; mostra() };
 $("ordine").onchange = mostra;
 $("altro").onclick = () => { stato.quante += 30; mostra() };
@@ -221,3 +232,4 @@ fetch("dati.json", {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.
 </script>
 </body>
 </html>
+
