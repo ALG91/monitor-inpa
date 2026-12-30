@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.sito.outputs.page_url }}
+      url: ${{ steps.sito.outputs.page_url || steps.sito2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,6 +76,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
       - name: Pubblica la pagina
         id: sito
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Aspetta prima di riprovare
+        if: steps.sito.outcome == 'failure'
+        run: sleep 60
+      - name: Pubblica la pagina (secondo tentativo)
+        id: sito2
+        if: steps.sito.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Segnala eventuali errori
