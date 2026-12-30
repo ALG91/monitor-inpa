@@ -31,24 +31,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests beautifulsoup4
+      - run: pip install requests beautifulsoup4 cryptography
+
+      - name: Controlla password e file
+        env:
+          PAGINA_PASSWORD: ${{ secrets.PAGINA_PASSWORD }}
+        run: |
+          if [ -z "$PAGINA_PASSWORD" ]; then echo "Manca il secret PAGINA_PASSWORD"; exit 1; fi
+          if ! grep -q PAGINA_PASSWORD monitor.py; then echo "monitor.py e' ancora la versione vecchia"; exit 1; fi
+
+      - name: Riprendi l'archivio
+        run: |
+          if git fetch --depth=1 origin dati; then git show FETCH_HEAD:dati.json > dati.json; else echo "Primo giro cifrato"; fi
 
       - name: Raccogli le notizie
         id: raccolta
         continue-on-error: true
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PAGINA_PASSWORD: ${{ secrets.PAGINA_PASSWORD }}
         run: python -u monitor.py
 
-      - name: Salva i dati
+      - name: Salva i dati cifrati
         run: |
-          test -f dati.json
+          grep -q '"cifrato"' dati.json
           git config user.name "monitor-inpa"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dati.json
-          git diff --cached --quiet || git commit -m "Aggiorna notizie"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          blob=$(git hash-object -w dati.json)
+          albero=$(printf '100644 blob %s\tdati.json\n' "$blob" | git mktree)
+          git push --force origin "$(git commit-tree "$albero" -m 'Archivio cifrato'):refs/heads/dati"
+          if git ls-files --error-unmatch dati.json 2>/dev/null; then
+            git rm -q --cached -f dati.json
+            git commit -m "Tolgo i dati in chiaro"
+            mv dati.json /tmp/dati.json
+            git pull --rebase origin main
+            git push origin HEAD:main
+            mv /tmp/dati.json dati.json
+          fi
 
       - name: Prepara la pagina
         run: |
