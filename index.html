@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -33,13 +32,26 @@ h1{font:800 2rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .25r
 .barra p{margin:0;color:var(--grigio)}
 #elenco{list-style:none;margin:0;padding:0;background:var(--carta);border-top:3px solid var(--cobalto)}
 #elenco>li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:1.1rem 1rem;border-bottom:1px solid var(--riga)}
+#elenco>li.giorno{display:block;background:var(--limone);padding:.55rem 1rem;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif}
+#visto{border:1px solid var(--cobalto);background:#fff;color:var(--cobalto);border-radius:4px;padding:.45rem .9rem;font-weight:700}
+#conto{background:var(--limone);color:var(--inchiostro);border-radius:4px;padding:0 .4rem;margin-left:.35rem;font-weight:700}
 .termine{text-align:center;line-height:1.15;color:var(--grigio);font-size:.9rem}
 .termine strong{display:block;font:800 2.5rem/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--cobalto)}
 .termine span{display:block;margin-top:.3rem}
 .urgente,.urgente strong{color:var(--rosso)}
 .corpo{min-width:0;overflow-wrap:anywhere}
 h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 1.1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 .3rem}
-.ente{margin:0 0 .5rem;color:var(--grigio)}
+.riquadri{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0 .8rem}
+.riquadri span{border-radius:4px;padding:.3rem .65rem;font-weight:700;line-height:1.3}
+.riquadri .ente{background:#dbe5ff;color:var(--cobalto);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.luogo{background:#e4e7ee;color:var(--inchiostro)}
+.luogo.campania{background:#cfeeda;color:#0f4a2a}
+.luogo.nazionale{background:var(--cobalto);color:#fff}
+.sintesi{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.5rem;margin-bottom:.8rem}
+.sintesi h3{font:700 1rem/1.4 inherit;font-size:1rem;margin:0 0 .15rem}
+.sintesi ul{margin:0;padding-left:1.15rem}
+.sintesi li{margin-bottom:.15rem}
+.controlla{color:var(--rosso);margin:0 0 .6rem;font-size:.95rem}
 .attesa{color:var(--grigio)}
 .riassunto{margin:0 0 .6rem;max-width:68ch}
 .etichette{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0 0 .6rem;font-size:.95rem}
@@ -52,27 +64,40 @@ details{margin-bottom:.4rem}
 summary{cursor:pointer;color:var(--cobalto)}
 #altro{display:block;margin:1.25rem auto;padding:.7rem 1.4rem;border:0;border-radius:4px;background:var(--cobalto);color:#fff;font-weight:700}
 #vuoto{background:var(--carta);padding:2rem 1rem;margin:0}
+#accesso{padding-top:1.5rem}
+#accesso label{display:block;font-weight:700;margin-bottom:.3rem}
+#accesso input{width:100%;max-width:20rem;padding:.7rem;border:1px solid var(--grigio);border-radius:4px;background:#fff;margin:0 .5rem .6rem 0}
+#entra{padding:.7rem 1.4rem;border:0;border-radius:4px;background:var(--cobalto);color:#fff;font-weight:700}
+#errore{color:var(--rosso);font-weight:700;margin:.4rem 0}
 footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
-@media(max-width:34rem){#elenco>li{grid-template-columns:4.2rem 1fr;gap:.75rem;padding:1rem .75rem}.termine{font-size:.82rem}.termine strong{font-size:2rem}}
+@media(max-width:34rem){.sintesi{grid-template-columns:1fr;gap:.6rem}#elenco>li{grid-template-columns:4.2rem 1fr;gap:.75rem;padding:1rem .75rem}.termine{font-size:.82rem}.termine strong{font-size:2rem}}
 </style>
 </head>
 <body>
 <header class="testata"><div class="dentro">
   <h1>Bacheca concorsi</h1>
   <p id="aggiornato">Carico le notizie…</p>
-  <input class="cerca" id="cerca" type="search" placeholder="Cerca: infermiere, Salerno, informatico…" aria-label="Cerca nelle notizie">
+  <input class="cerca" id="cerca" hidden type="search" placeholder="Cerca: infermiere, Salerno, informatico…" aria-label="Cerca nelle notizie">
 </div></header>
-<div class="filtri"><div class="dentro">
+<form id="accesso" class="dentro" hidden>
+  <label for="parola">Password</label>
+  <input id="parola" type="password" autocomplete="current-password" required>
+  <button id="entra">Entra</button>
+  <p id="errore" role="alert"></p>
+  <p>La chiedo una volta sola su questo dispositivo.</p>
+</form>
+<div class="filtri" id="filtri" hidden><div class="dentro">
   <div id="schede" role="group" aria-label="Cosa vuoi vedere"></div>
   <div class="scelte">
     <label>Dove<select id="zona"></select></label>
     <label id="quale">Che cosa<select id="tipo"></select></label>
-    <label>In ordine di<select id="ordine"><option value="recenti">Più recenti</option><option value="scadenza">Scadenza vicina</option></select></label>
+    <label id="come">In ordine di<select id="ordine"><option value="recenti">Più recenti</option><option value="scadenza">Scadenza vicina</option></select></label>
   </div>
 </div></div>
-<main class="dentro">
+<main class="dentro" id="contenuto" hidden>
   <div class="barra">
     <p id="conta" aria-live="polite"></p>
+    <button id="visto" hidden></button>
   </div>
   <ul id="elenco"></ul>
   <p id="vuoto" hidden></p>
@@ -80,21 +105,23 @@ footer{padding:1.5rem 0 2.5rem;color:var(--grigio);font-size:.95rem}
 </main>
 <footer><div class="dentro">
   Raccolta privata di notizie pubblicate su <a href="https://www.inpa.gov.it">inpa.gov.it</a>: non è il sito ufficiale.
-  I riassunti sono scritti da un'intelligenza artificiale e possono contenere errori. Prima di candidarti leggi sempre il bando e controlla la scadenza.
+  Le sintesi sono scritte da un'intelligenza artificiale e possono contenere errori. Prima di candidarti leggi sempre il bando e controlla la scadenza.
 </div></footer>
 <script>
-const SCHEDE = {bandi:"Bandi aperti", esiti:"Graduatorie ed esiti", salvate:"Salvati"};
+const SCHEDE = {novita:"Novità", bandi:"Bandi aperti", esiti:"Graduatorie ed esiti", salvate:"Salvati"};
 const ZONE = {noi:"Campania e nazionali", campania:"Solo Campania", nazionale:"Solo nazionali", tutte:"Tutta Italia"};
-const TIPI = {tutto:"Tutti i bandi", concorsi:"Concorsi", mobilita:"Mobilità", selezioni:"Selezioni ed esperti", altri:"Altri avvisi"};
+const TIPI = {tutto:"Tutto", concorsi:"Concorsi", mobilita:"Mobilità", selezioni:"Selezioni ed esperti", altri:"Altri avvisi"};
 const $ = id => document.getElementById(id);
 const memoria = {
   leggi(k, v){ try { return JSON.parse(localStorage.getItem(k)) ?? v } catch { return v } },
   scrivi(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
 const ORA = Date.now(), GIORNO = 864e5;
-const ultimaVisita = memoria.leggi("visita", null);
+// Le novità restano tali finché non si preme "Ho visto tutto". La prima volta: ultimi 2 giorni.
+let visto = memoria.leggi("visto", null), vistoPrima = null, aggiornato = ORA;
+if (visto === null) { visto = ORA - 2 * GIORNO; memoria.scrivi("visto", visto) }
 const salvate = new Set(memoria.leggi("salvate", []));
-const stato = {zona: memoria.leggi("zona", "noi"), scheda: "bandi", tipo: "tutto", testo: "", quante: 30};
+const stato = {zona: memoria.leggi("zona", "noi"), scheda: "novita", tipo: "tutto", testo: "", quante: 30};
 if (!ZONE[stato.zona]) stato.zona = "noi";
 let notizie = [];
 
@@ -103,7 +130,7 @@ const giornoRoma = d => Date.parse(new Date(d).toLocaleDateString("en-CA", {time
 const mancano = n => Math.round((giornoRoma(n.scadenza) - giornoRoma(ORA)) / GIORNO);
 const dataIt = (d, extra) => new Date(d).toLocaleDateString("it-IT", {timeZone:"Europe/Rome", day:"numeric", month:"short", ...extra});
 const chiuso = n => n.tipo === "bando" && (n.scadenza ? Date.parse(n.scadenza) < ORA : n.stato === "Chiuso");
-const nuova = n => ultimaVisita !== null && Date.parse(n.scoperta) > ultimaVisita;
+const nuova = n => Date.parse(n.scoperta) > visto;
 
 function genere(n){
   if (n.tipo === "comunicazione") return "comunicazioni";
@@ -113,17 +140,19 @@ function genere(n){
   if (c.includes("selezione")) return "selezioni";
   return c.includes("concors") ? "concorsi" : "altri";
 }
-function passa(n){
-  const {scheda, zona, tipo, testo} = stato;
+function passa(n, scelte = stato){
+  const {scheda, zona, tipo, testo} = scelte;
   if (scheda === "salvate") { if (!salvate.has(n.chiave)) return false }
   else {
-    if ((scheda === "bandi") !== (n.tipo === "bando") || chiuso(n)) return false;
+    if (chiuso(n)) return false;
+    if (scheda === "novita" ? !nuova(n) : (scheda === "bandi") !== (n.tipo === "bando")) return false;
     const nostra = ["campania","nazionale","non_indicata"].some(z => n.zone.includes(z));
     if (zona === "noi" ? !nostra : zona !== "tutte" && !n.zone.includes(zona)) return false;
-    if (scheda === "bandi" && tipo !== "tutto" && genere(n) !== tipo) return false;
+    if (scheda !== "esiti" && tipo !== "tutto" && genere(n) !== tipo) return false;
   }
   return testo.split(/\s+/).every(p => n._testo.includes(p));
 }
+const REGIONI = new Set(["Abruzzo","Basilicata","Calabria","Campania","Emilia Romagna","Friuli Venezia Giulia","Lazio","Liguria","Lombardia","Marche","Molise","Piemonte","Puglia","Sardegna","Sicilia","Toscana","Trentino Alto Adige","Umbria","Valle d'Aosta","Veneto"]);
 const luoghi = n => [...new Set(n.sedi.join(", ").split(", ").filter(Boolean))];
 function el(tag, classe, testo){
   const e = document.createElement(tag);
@@ -151,20 +180,52 @@ function termine(n){
   }
   return t;
 }
+function destinazione(n){
+  const tutti = luoghi(n);
+  if (!tutti.length) return n.tipo === "articolo" ? null : el("span", "luogo", "Sede non indicata");
+  if (tutti.includes("Nazionale")) return el("span", "luogo nazionale", "Nazionale");
+  const regioni = tutti.filter(l => REGIONI.has(l)), province = tutti.filter(l => !REGIONI.has(l));
+  const inCampania = regioni.includes("Campania");
+  const comune = /^comune di (.+)$/i.exec(n.ente.trim());
+  let testo;
+  if (regioni.length > 4) testo = regioni.length + " regioni" + (inCampania ? ", Campania compresa" : "");
+  else if (regioni.length > 1) testo = regioni.join(", ");
+  else if (comune && province.length <= 1) testo = comune[1] + (province[0] && semplice(province[0]) !== semplice(comune[1]) ? " (" + province[0] + ")" : regioni[0] ? " (" + regioni[0] + ")" : "");
+  else if (province.length) testo = (province.length > 4 ? province.length + " province" : province.join(", ")) + (regioni[0] ? " (" + regioni[0] + ")" : "");
+  else testo = regioni[0];
+  return el("span", "luogo" + (inCampania ? " campania" : ""), testo);
+}
+function elenco(titolo, voci){
+  const d = el("div"), u = el("ul");
+  for (const v of voci) u.append(el("li", "", v));
+  d.append(el("h3", "", titolo), u);
+  return d;
+}
+function sintesi(n){
+  const s = n.sintesi, d = el("div", "sintesi"), pezzi = [d];
+  if (s.figure.length) d.append(elenco("Chi cercano", s.figure.map(f => (f.posti ? f.posti + " " : "") + f.profilo)));
+  if (s.partecipa.length) d.append(elenco("Chi può partecipare", s.partecipa));
+  const somma = s.figure.every(f => f.posti) ? s.figure.reduce((t, f) => t + f.posti, 0) : 0;
+  if (somma && n.posti && somma !== Number(n.posti)) pezzi.push(el("p", "controlla", "I numeri non tornano: qui sopra " + somma + ", nella scheda inPA " + n.posti + ". Controlla il bando."));
+  return pezzi;
+}
 function riga(n){
   const li = el("li"), c = el("div", "corpo"), e = el("div", "etichette"), a = el("div", "azioni");
-  c.append(el("h2", "", n.titolo), el("p", "ente", n.ente));
-  if (n.riassunto) c.append(el("p", "riassunto", n.riassunto));
+  const q = el("div", "riquadri"), dove = destinazione(n);
+  if (n.ente) q.append(el("span", "ente", n.ente));
+  if (dove) q.append(dove);
+  c.append(el("h2", "", n.titolo), q);
+  if (n.sintesi) c.append(...sintesi(n));
+  else if (n.riassunto) c.append(el("p", "riassunto", n.riassunto));
   else if (n.testo) c.append(el("p", "riassunto attesa", n.testo.length > 260 ? n.testo.slice(0, 260).replace(/\s+\S*$/, "") + "…" : n.testo));
   if (n.concorso && n.concorso !== n.titolo) c.append(el("p", "riassunto", "Riguarda: " + n.concorso));
-  if (nuova(n)) e.append(el("span", "nuova", "Nuova"));
+  if (nuova(n) && stato.scheda !== "novita") e.append(el("span", "nuova", "Nuova"));
   e.append(el("span", "", n.categorie.join(", ")));
   if (n.posti) e.append(el("span", "", n.posti + (n.posti == 1 ? " posto" : " posti")));
-  if (!n.sedi.length && n.tipo === "bando") e.append(el("span", "", "Sede non indicata"));
-  if (n.sedi.length) e.append(el("span", "", n.sedi.length > 4 ? n.sedi.length + " sedi" + (n.zone.includes("campania") ? ", anche in Campania" : "") : luoghi(n).join(", ")));
+  if (n.sintesi?.contratto) e.append(el("span", "", n.sintesi.contratto));
   if (n.valutazione) e.append(el("span", "", n.valutazione));
   c.append(e);
-  if (n.testo && (n.riassunto || n.testo.length > 260)) {
+  if (n.testo && (n.sintesi || n.riassunto || n.testo.length > 260)) {
     const d = el("details");
     d.append(el("summary", "", "Leggi il testo di inPA"), el("p", "riassunto", n.titolo), el("p", "riassunto", n.testo + (n.testo.length >= 2500 ? "…" : "")));
     c.append(d);
@@ -184,16 +245,48 @@ function riga(n){
   li.append(termine(n), c);
   return li;
 }
+function nomeGiorno(n){
+  const g = Math.round((giornoRoma(ORA) - giornoRoma(n.scoperta)) / GIORNO);
+  const d = new Date(n.scoperta).toLocaleDateString("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long"});
+  return g === 0 ? "Oggi, " + d : g === 1 ? "Ieri, " + d : d[0].toUpperCase() + d.slice(1);
+}
+function righe(trovate){
+  const visibili = trovate.slice(0, stato.quante);
+  if (stato.scheda !== "novita") return visibili.map(riga);
+  const totali = {}, fatte = [];
+  for (const n of trovate) (totali[nomeGiorno(n)] ??= [0, 0])[n.tipo === "bando" ? 0 : 1]++;
+  let giorno = "";
+  for (const n of visibili) {
+    if (nomeGiorno(n) !== giorno) {
+      giorno = nomeGiorno(n);
+      const [b, e] = totali[giorno];
+      fatte.push(el("li", "giorno", giorno + ": " + [b && b + (b === 1 ? " bando" : " bandi"), e && e + (e === 1 ? " comunicazione" : " comunicazioni")].filter(Boolean).join(" e ")));
+    }
+    fatte.push(riga(n));
+  }
+  return fatte;
+}
+function contaNovita(){
+  const q = notizie.filter(n => passa(n, {scheda:"novita", zona:stato.zona, tipo:"tutto", testo:""})).length;
+  $("schede").firstChild.replaceChildren("Novità", ...(q ? [Object.assign(el("span", "", q), {id:"conto"})] : []));
+  document.title = (q ? "(" + q + ") " : "") + "Bacheca concorsi";
+}
 function mostra(){
-  const trovate = notizie.filter(passa);
-  if ($("ordine").value === "scadenza") trovate.sort((a, b) => (Date.parse(a.scadenza) || Infinity) - (Date.parse(b.scadenza) || Infinity) || 0);
-  $("quale").hidden = stato.scheda !== "bandi";
-  $("elenco").replaceChildren(...trovate.slice(0, stato.quante).map(riga));
+  contaNovita();
+  const trovate = notizie.filter(n => passa(n)), novita = stato.scheda === "novita";
+  $("visto").hidden = !(novita && !stato.testo && stato.tipo === "tutto" && (trovate.length || vistoPrima !== null));
+  $("visto").textContent = trovate.length ? "Ho visto tutto" : "Annulla: rimettile tra le novità";
+  $("come").hidden = novita;
+  if (novita) trovate.sort((a, b) => giornoRoma(b.scoperta) - giornoRoma(a.scoperta) || (b.tipo === "bando") - (a.tipo === "bando"));
+  else if ($("ordine").value === "scadenza") trovate.sort((a, b) => (Date.parse(a.scadenza) || Infinity) - (Date.parse(b.scadenza) || Infinity) || 0);
+  $("quale").hidden = !["novita", "bandi"].includes(stato.scheda);
+  $("elenco").replaceChildren(...righe(trovate));
   $("elenco").hidden = !trovate.length;
-  $("conta").textContent = trovate.length.toLocaleString("it-IT") + (stato.scheda === "bandi" ? (trovate.length === 1 ? " bando aperto" : " bandi aperti") : trovate.length === 1 ? " notizia" : " notizie");
+  $("conta").textContent = trovate.length.toLocaleString("it-IT") + (stato.scheda === "bandi" ? (trovate.length === 1 ? " bando aperto" : " bandi aperti") : (trovate.length === 1 ? " notizia" : " notizie") + (novita ? " da vedere" : ""));
   $("altro").hidden = trovate.length <= stato.quante;
   $("vuoto").hidden = !!trovate.length;
   $("vuoto").textContent = stato.scheda === "salvate" ? "Non hai ancora salvato niente. Tocca «Salva» sotto un bando per ritrovarlo qui."
+    : novita && !stato.testo && stato.tipo === "tutto" ? "Sei in pari: non c'è niente di nuovo. Le prossime notizie compariranno qui."
     : "Niente con queste scelte. In «Dove» prova «Tutta Italia», oppure cambia parola.";
 }
 for (const [k, nome] of Object.entries(SCHEDE)) {
@@ -216,20 +309,58 @@ for (const [campo, voci] of [["zona", ZONE], ["tipo", TIPI]]) {
 }
 $("cerca").oninput = e => { stato.testo = semplice(e.target.value.trim()); stato.quante = 30; mostra() };
 $("ordine").onchange = mostra;
+$("visto").onclick = () => {
+  if (vistoPrima === null) { vistoPrima = visto; visto = aggiornato }
+  else { visto = vistoPrima; vistoPrima = null }
+  memoria.scrivi("visto", visto); stato.quante = 30;
+  mostra(); scrollTo(0, 0);
+};
 $("altro").onclick = () => { stato.quante += 30; mostra() };
 
-fetch("dati.json", {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
+const byte = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function apri(d, parola){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(parola), "PBKDF2", false, ["deriveKey"]);
+  const chiave = await crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt:byte(d.sale), iterations:d.giri}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const chiaro = await crypto.subtle.decrypt({name:"AES-GCM", iv:byte(d.iv)}, chiave, byte(d.cifrato));
+  return new Response(new Blob([chiaro]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+function entra(d){
   notizie = d.notizie;
-  for (const n of notizie) n._testo = semplice([n.titolo, n.ente, n.sedi.join(" "), n.categorie.join(" "), n.riassunto, n.testo, n.profilo, n.concorso].filter(Boolean).join(" "));
+  for (const n of notizie) n._testo = semplice([n.titolo, n.ente, n.sedi.join(" "), n.categorie.join(" "), n.riassunto, JSON.stringify(n.sintesi || ""), n.testo, n.profilo, n.concorso].filter(Boolean).join(" "));
   $("aggiornato").textContent = "Aggiornata " + new Date(d.aggiornato).toLocaleString("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
-  memoria.scrivi("visita", ORA);
+  aggiornato = Date.parse(d.aggiornato);
+  $("accesso").hidden = true;
+  $("cerca").hidden = $("filtri").hidden = $("contenuto").hidden = false;
   mostra();
-}).catch(() => {
-  $("aggiornato").textContent = "Notizie non disponibili";
-  $("elenco").hidden = true; $("vuoto").hidden = false;
-  $("vuoto").textContent = "Non riesco a caricare le notizie. Controlla la connessione e ricarica la pagina.";
-});
+}
+async function avvia(){
+  let d;
+  try {
+    const r = await fetch("dati.json", {cache:"no-cache"});
+    if (!r.ok) throw 0;
+    d = await r.json();
+  } catch {
+    $("aggiornato").textContent = "Non riesco a caricare le notizie. Controlla la connessione e ricarica la pagina.";
+    return;
+  }
+  const salvata = memoria.leggi("parola", null);
+  if (salvata) try { return entra(await apri(d, salvata)) } catch { memoria.scrivi("parola", null) }
+  $("aggiornato").textContent = "Pagina riservata";
+  $("accesso").hidden = false;
+  $("parola").focus();
+  $("accesso").onsubmit = async e => {
+    e.preventDefault();
+    const parola = $("parola").value.trim();
+    $("errore").textContent = ""; $("entra").disabled = true; $("entra").textContent = "Apro…";
+    let aperto = null;
+    try { aperto = await apri(d, parola) } catch {}
+    $("entra").disabled = false; $("entra").textContent = "Entra";
+    if (!aperto) { $("errore").textContent = "Password sbagliata. Controlla maiuscole e minuscole e riprova."; return }
+    memoria.scrivi("parola", parola);
+    entra(aperto);
+  };
+}
+avvia();
 </script>
 </body>
 </html>
-
